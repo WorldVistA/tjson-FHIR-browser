@@ -25,6 +25,7 @@ const st = {
   type: "all",
   fmt: "tjson",
   sourceLabel: "no bundle loaded",
+  sourceTagSystem: "", // meta.tag system naming where each resource came from
 };
 
 try {
@@ -52,6 +53,20 @@ const esc = (s) =>
 const rtype = (e) => ((e || {}).resource || {}).resourceType || "Unknown";
 const rid = (e) => ((e || {}).resource || {}).id || "";
 const ref = (e) => (e || {}).fullUrl || "";
+
+/** Display of the meta.tag that names a resource's source, if the opener set one. */
+function sourceOf(e) {
+  if (!st.sourceTagSystem) return "";
+  const tags = (((e || {}).resource || {}).meta || {}).tag || [];
+  const t = tags.find((x) => x && x.system === st.sourceTagSystem);
+  return t ? t.display || t.code || "" : "";
+}
+
+/** Server base of an absolute fullUrl ("" when relative or urn:). */
+function baseOf(e) {
+  const m = /^(https?:.*)\/[A-Za-z]+\/[^/]+$/.exec(ref(e));
+  return m ? m[1] : "";
+}
 
 function isLoadDialogOpen() {
   const d = el("loadDialog");
@@ -153,7 +168,13 @@ function reportKids(e, byRef) {
     const u = (x && x.reference) || "";
     if (!u || seen.has(u)) return;
     seen.add(u);
-    if (byRef.has(u)) out.push(byRef.get(u));
+    // A relative reference means the report's own server. Ids repeat between
+    // servers, so never take a match that belongs to a different one.
+    const base = baseOf(e);
+    const hit = (base && byRef.get(base + "/" + u)) || byRef.get(u);
+    if (!hit) return;
+    if (u !== ref(hit) && base && baseOf(hit) && baseOf(hit) !== base) return;
+    out.push(hit);
   });
   return out;
 }
@@ -228,7 +249,8 @@ function apply() {
 function itemHtml(e, i, isChild) {
   const a = st.pick === e ? " active" : "";
   const cls = isChild ? " child" : " parent";
-  const tag = isChild ? rtype(e) + " in report" : rtype(e);
+  const src = sourceOf(e);
+  const tag = rtype(e) + (isChild ? " in report" : "") + (src ? " · " + src : "");
   return (
     "<div class='item" +
     cls +
@@ -370,12 +392,13 @@ function toBundleEntries(j) {
   );
 }
 
-function ingestJson(j, sourceLabel) {
+function ingestJson(j, sourceLabel, sourceTagSystem) {
   const entries = toBundleEntries(j);
   st.all = entries;
   st.type = "all";
   st.pick = null;
   st.sourceLabel = sourceLabel || "loaded bundle";
+  st.sourceTagSystem = sourceTagSystem || "";
   showLoadError("");
   refillTypes();
   apply();
@@ -526,7 +549,7 @@ function loadFromOpener() {
     if (!e.data || e.data.type !== "fhir-browser-bundle") return;
     clearTimeout(timer);
     try {
-      ingestJson(e.data.bundle, e.data.label);
+      ingestJson(e.data.bundle, e.data.label, e.data.sourceTagSystem);
     } catch (err) {
       showLoadError(String(err));
     }

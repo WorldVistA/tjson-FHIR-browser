@@ -35,6 +35,8 @@ Paste Bundle (or resource) JSON into the textarea and click **Load paste**.
 
 A page on the same origin can open `web/index.html?from=opener` with `window.open()`. When this app is ready it posts `{type: "fhir-browser-ready"}` to that page, which answers with `{type: "fhir-browser-bundle", label, bundle}`. Messages from any other window or origin are ignored. reHMP's **FHIR Browser** button uses this to show the chart it already has loaded.
 
+If the Bundle mixes several servers, add `sourceTagSystem`: the `meta.tag` system that names each resource's source. The list then shows that name on every row. Use absolute `fullUrl`s, because ids can repeat between servers. The federated reHMP demo does this.
+
 ## Search and filter
 
 - **Search text**: substring match on the resource summary line (type, id, name/code text).
