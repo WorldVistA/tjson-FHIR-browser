@@ -36,6 +36,7 @@ grep -q 'id="chkTjsonHl"' web/index.html && pass "highlight checkbox in index" |
 grep -q "btnLoadUrl" web/index.html && pass "URL loader control" || bad "missing URL loader"
 grep -q "fileInput" web/index.html && pass "file loader control" || bad "missing file loader"
 grep -q "pasteInput" web/index.html && pass "paste loader control" || bad "missing paste loader"
+grep -q 'e.origin !== location.origin || e.source !== window.opener' web/app.js && pass "opener loader checks origin and source" || bad "opener loader missing its origin/source check"
 grep -q "Load example" web/index.html && pass "example button" || bad "missing example button"
 
 python3 - <<'PY' || fail=1

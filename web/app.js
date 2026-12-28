@@ -505,6 +505,35 @@ function wireBrowser() {
   el("btnJson").addEventListener("click", () => setFmt("json"));
 }
 
+/**
+ * ?from=opener: the page that opened this tab hands over a Bundle it already
+ * holds. Only the opener itself, on this same origin, is listened to.
+ */
+function loadFromOpener() {
+  if (!window.opener) {
+    showLoadError(
+      "The page that opened this tab is gone. Open the FHIR browser from it again."
+    );
+    return;
+  }
+  el("meta").textContent = "Waiting for the chart…";
+  const timer = setTimeout(
+    () => showLoadError("No chart arrived from the page that opened this tab."),
+    10000
+  );
+  window.addEventListener("message", (e) => {
+    if (e.origin !== location.origin || e.source !== window.opener) return;
+    if (!e.data || e.data.type !== "fhir-browser-bundle") return;
+    clearTimeout(timer);
+    try {
+      ingestJson(e.data.bundle, e.data.label);
+    } catch (err) {
+      showLoadError(String(err));
+    }
+  });
+  window.opener.postMessage({ type: "fhir-browser-ready" }, location.origin);
+}
+
 async function boot() {
   wireTheme();
   wireLoaders();
@@ -527,6 +556,8 @@ async function boot() {
     } catch (e) {
       showLoadError(String(e));
     }
+  } else if (params.get("from") === "opener") {
+    loadFromOpener();
   } else {
     // Empty start: open load dialog once so URL/file/paste are discoverable.
     setLoadDialogOpen(true);

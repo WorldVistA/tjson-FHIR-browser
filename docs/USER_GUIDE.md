@@ -31,6 +31,10 @@ Paste Bundle (or resource) JSON into the textarea and click **Load paste**.
 
 **Load example** (or open `web/?example=1`) loads `examples/sample-bundle.json` — a small synthetic Bundle (Patient, Encounter, Observation, DiagnosticReport, DocumentReference). No real PHI.
 
+### From another page
+
+A page on the same origin can open `web/index.html?from=opener` with `window.open()`. When this app is ready it posts `{type: "fhir-browser-ready"}` to that page, which answers with `{type: "fhir-browser-bundle", label, bundle}`. Messages from any other window or origin are ignored. reHMP's **FHIR Browser** button uses this to show the chart it already has loaded.
+
 ## Search and filter
 
 - **Search text**: substring match on the resource summary line (type, id, name/code text).
